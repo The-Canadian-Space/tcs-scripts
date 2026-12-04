@@ -162,15 +162,31 @@ See `docker-compose.snippet.yml` for the service block. The `/output` volume mou
 
 ### Updating the deployed service
 
-1. Edit source files here (`app.py`, `provenance.py`, `Dockerfile`, `requirements.txt`, etc.).
+1. Edit source files here (`app.py`, `provenance.py`, `Dockerfile`, `requirements.lock`, etc.; package versions change only by a bump, below).
 2. Commit + push to `tcs-scripts`.
 3. Ship the subdir to the VPS with `git archive`, not `rsync` from a Windows checkout. **Pass `-c core.autocrlf=false`**: archiving the `image-prep` *subtree* makes it the archive root, so the repo-root `.gitattributes` is not consulted and a Windows clone's `core.autocrlf=true` would otherwise export CRLF files (this bit the first deploy on 2026-09-19 — a CRLF `make-cert.sh` is "bad interpreter").
    ```bash
    git -c core.autocrlf=false -c core.eol=lf archive --format=tar HEAD:image-prep | ssh ubuntu@51.195.43.156 'tar -x -C /opt/tcs/image-prep'
    ```
-   Sanity-check on the VPS: `tr -cd '' < /opt/tcs/image-prep/certs/make-cert.sh | wc -c` must print `0`.
+   Sanity-check on the VPS: `tr -cd '
+' < /opt/tcs/image-prep/certs/make-cert.sh | wc -c` must print `0`.
 4. Rebuild + restart from the compose project: `cd /opt/tcs/n8n && sudo docker compose build image-prep && sudo docker compose up -d image-prep`.
 5. Check the log: `sudo docker compose logs --since 2m image-prep`. A `provenance signing disabled` warning means the cert mount is missing or unreadable — see below.
+
+### Pinned versions and bumps (tcs-docs#364)
+
+The image is pinned, so a rebuild (an `app.py` change, a recreate) gives the tested image:
+- **The base:** `python:3.12.16-slim` by digest, in the `Dockerfile`.
+- **The Python packages:** every one, at its exact version, in `requirements.lock`. The `Dockerfile` installs from the lock.
+- **`requirements.txt`:** keeps the allowed ranges. Only a candidate build reads it.
+
+**A bump** is a ticket, never automatic. Steps:
+1. Build a candidate from `requirements.txt` with `--pull`.
+2. Run the suite (`Testing` below) in it.
+3. Have the candidate read signed headers and sign one that the live image reads, both ways.
+4. Compare `/fit`, `/composite` and `/header` outputs with the live image.
+5. If it passes, the lock becomes the candidate's `pip freeze`, and the base digest moves with it.
+6. Deploy as above, after saving the live image with `docker save` (Sunday maintenance runs `docker image prune -af`, which deletes old tags).
 
 **First deploy with provenance signing** (once):
 
