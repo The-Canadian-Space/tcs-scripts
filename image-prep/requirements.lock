@@ -1,0 +1,28 @@
+# image-prep's exact Python packages (tcs-docs#364). The Dockerfile installs from this file, so every
+# build, a recreate or an app.py change, gives the tested set. requirements.txt keeps the allowed ranges.
+#
+# Bumping: a candidate built from requirements.txt with --pull must pass the suite and the signing checks;
+# then this file becomes that candidate's `pip freeze`, the Dockerfile's base digest moves with it, and the
+# deploy has Chris's OK. The weekly maintenance check reports when the ranges have moved past this lock.
+#
+# This set was tested 2026-11-24 (the suite, signing both ways, outputs byte for byte against the live image).
+blinker==1.9.0
+c2pa-python==0.37.12
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==50.0.2
+Flask==3.1.3
+gunicorn==23.0.0
+idna==3.20
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.4
+pillow==11.3.0
+pycparser==3.12
+requests==2.34.2
+toml==0.10.2
+urllib3==2.8.0
+Werkzeug==3.1.9

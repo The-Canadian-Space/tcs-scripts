@@ -1,4 +1,6 @@
-FROM python:3.12-slim
+# Pinned by digest (tcs-docs#364): the base moves only with a tested bump, never on a rebuild.
+# python:3.12.16-slim (Debian 13 trixie), pulled 2026-12-04.
+FROM python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # libwebp + libjpeg are the only system deps Pillow needs beyond what's
 # already in python:3.12-slim. Install via apt, then drop apt lists for size.
@@ -14,8 +16,10 @@ RUN useradd --create-home --shell /usr/sbin/nologin --uid 1000 imageprep
 WORKDIR /app
 
 # Install Python deps before copying source so docker layer cache hits on rebuilds.
-COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+# requirements.lock holds the exact tested versions (tcs-docs#364); requirements.txt keeps the ranges, which
+# the weekly maintenance check builds a candidate from.
+COPY requirements.txt requirements.lock /app/
+RUN pip install --no-cache-dir -r requirements.lock
 
 # App code + bundled fonts (Space Grotesk variable TTF for the /header endpoint,
 # design lock: tcs-scripts#5). OFL.txt travels with the font for license compliance.
