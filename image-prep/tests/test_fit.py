@@ -139,6 +139,19 @@ def test_not_an_image(client):
     assert "Could not parse image" in resp.get_json()["error"]
 
 
+def test_a_30_mb_upload_is_not_refused_for_its_size(client):
+    # tcs-workflows#340: NASA's 30.4 MB featured image got a 413 under the old 25 MB cap. Over 25 MB must reach
+    # the image check (here a 400, because the bytes aren't an image), not stop at the size limit.
+    resp = _post(client, b"\0" * (30 * 1024 * 1024), name="big.jpg")
+    assert resp.status_code == 400
+    assert "Could not parse image" in resp.get_json()["error"]
+
+
+def test_over_the_request_cap_is_a_413(client):
+    resp = _post(client, b"\0" * (65 * 1024 * 1024), name="huge.jpg")
+    assert resp.status_code == 413
+
+
 @pytest.mark.parametrize("params", [
     {"max_side": "abc"}, {"max_side": 10}, {"max_side": 9000}, {"max_bytes": 1}, {"max_bytes": "5MB"},
 ])

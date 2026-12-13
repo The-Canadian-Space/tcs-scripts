@@ -37,12 +37,15 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 
 import provenance
 
-SERVICE_VERSION = "1.2.0"  # bump on behaviour changes; recorded in every C2PA manifest
+SERVICE_VERSION = "1.2.1"  # bump on behaviour changes; recorded in every C2PA manifest
 
 DEFAULT_PADDING_PX = 10
 JPEG_QUALITY = 90
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB per request
-MAX_SOURCE_BYTES = 25 * 1024 * 1024  # /header source fetch cap — same ceiling as uploads
+# 64 MB a request (tcs-workflows#340): on 2026-12-11 NASA's featured image was a 30.4 MB, 8,141 x 5,430 px JPEG.
+# The old 25 MB cap refused it with a 413 at /fit and /composite, so X and Instagram both failed. 64 MB is twice
+# that; Pillow's decompression-bomb limit (89.5 MP) still guards the pixel count.
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+MAX_SOURCE_BYTES = 64 * 1024 * 1024  # /header source fetch cap — same ceiling as uploads
 
 # /header endpoint config
 HEADER_FONT_PATH = os.environ.get(
