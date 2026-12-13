@@ -38,7 +38,7 @@ Output: the image (`image/jpeg` when re-encoded, otherwise its own type), with t
 | `X-TCS-Width`, `X-TCS-Height`, `X-TCS-Bytes` | What's returned |
 | `X-TCS-Source-Width`, `X-TCS-Source-Height`, `X-TCS-Source-Bytes` | What was sent |
 
-Errors: `400` with `{"error": ...}` for a missing `image` field, a file that isn't an image (or is over Pillow's decompression-bomb limit), or a parameter out of range. `413` over the 25 MB request cap.
+Errors: `400` with `{"error": ...}` for a missing `image` field, a file that isn't an image (or is over Pillow's decompression-bomb limit), or a parameter out of range. `413` over the 64 MB request cap (25 MB until tcs-workflows#340).
 
 ---
 
@@ -117,7 +117,7 @@ Filenames are `{post_id}-{sha1(source_url)[:8]}.jpg` — deterministic, idempote
 
 ### Errors
 
-- `400` — missing required field, invalid `output_dir`, unreachable/undecodable/oversized (> 25 MB) `source_url`.
+- `400` — missing required field, invalid `output_dir`, unreachable/undecodable/oversized (> 64 MB) `source_url`.
 - `500` — font file missing/unloadable.
 
 Failures during rendering do not leave partial files — the endpoint writes to a `.tmp` and atomically renames on success. Provenance signing failures are **not** errors: the unsigned header is installed, `signed: false` is returned, and the exception is logged.
@@ -148,7 +148,7 @@ Mechanics:
 - Self-signed ES256 cert (EKU `c2pa-kp-claimSigning` + `emailProtection`, 10-year validity), generated on the VPS by `certs/make-cert.sh`, mounted read-only. Validators report the signer as *untrusted* (not on a trust list) while verifying the manifest structurally. See `certs/README.md` for setup and rotation.
 - **Timestamps.** Without an RFC 3161 timestamp a manifest validates only while the signing cert is inside its validity window, i.e. until the cert minted at deploy time expires (~2036); after that, validators using the current time reject it. With a timestamp it validates indefinitely. `TCS_C2PA_TSA_URL` is **off by default** because it is a network call on the blog hot path: DigiCert answers in ~0.15 s, but a black-holed TSA stalled the SDK for ~21 s in testing, against Blog Posting's 30 s node timeout. If enabled, a TSA failure costs one retry without the timestamp, never the manifest. Rotate the cert (and backfill) before 2036, or turn the TSA on, whichever matters by then.
 - Source URLs are only embedded when they are plain `http(s)` with no userinfo and no credential-shaped query key (`api_key`, `token`, `signature`, …). Otherwise the header is still signed, just without the URL — a manifest is public and can't be recalled.
-- The source fetch is capped at `MAX_SOURCE_BYTES` (25 MB, same as uploads); over the cap is a `400`.
+- The source fetch is capped at `MAX_SOURCE_BYTES` (64 MB, same as uploads); over the cap is a `400`.
 - `backfill_sign.py` re-signs headers that predate this (no ingredient — the source bytes are gone; the custom assertion carries a `note` saying so). Idempotent: already-signed files are skipped.
 - Cache-hit responses report `signed` by reading the manifest off disk, so a header signed by the backfill shows `signed: true` even though the endpoint never signed it.
 
