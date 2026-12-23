@@ -1,4 +1,4 @@
-# Auto-add every newly opened issue + PR in this repo to the
+# Auto-add every newly opened issue in this repo to the
 # TCS Timeline project board (org/The-Canadian-Space/projects/1).
 #
 # Uses the `PAT_TCS_PROJECT_WORKFLOWS` org secret. TCS is on GitHub Team,
@@ -35,7 +35,7 @@ jobs:
   add-to-project:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/add-to-project@v1.0.2
+      - uses: actions/add-to-project@v2.0.1
         with:
           project-url: https://github.com/orgs/The-Canadian-Space/projects/1
           github-token: ${{ secrets.PAT_TCS_PROJECT_WORKFLOWS }}
